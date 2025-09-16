@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Algebra II — Massive Practice Bank</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7dd3fc;--muted:#94a3b8;--success:#16a34a;--danger:#ef4444}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    body{background:linear-gradient(180deg,#061026 0%, #081526 100%);color:#e6eef8;display:flex;align-items:center;justify-content:center;padding:28px}
+    .app{width:100%;max-width:1100px}
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    .logo{background:linear-gradient(90deg,var(--accent),#60a5fa);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(10,20,40,.45)}
+    h1{margin:0;font-size:20px}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .container{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);padding:20px;border-radius:12px;box-shadow:0 6px 30px rgba(2,6,23,.6)}
+
+    .question-area{min-height:240px;display:flex;flex-direction:column;gap:12px}
+    .meta{display:flex;gap:12px;align-items:center}
+    .pill{background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:999px;font-size:13px;color:var(--muted)}
+
+    .qtext{font-size:20px;line-height:1.35}
+    .solution{color:var(--muted);font-size:14px}
+
+    .answer-row{display:flex;gap:10px;align-items:center}
+    input.answer{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:16px}
+    .btn{padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent),#60a5fa);color:#06202b;font-weight:700;cursor:pointer}
+    .btn-muted{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .btn-danger{background:linear-gradient(90deg,#fb7185,#ef4444);color:#fff}
+
+    .feedback{padding:10px;border-radius:8px;font-weight:700}
+    .correct{background:linear-gradient(90deg, rgba(22,163,74,0.12), rgba(22,163,74,0.08));color:var(--success)}
+    .wrong{background:linear-gradient(90deg, rgba(239,68,68,0.08), rgba(239,68,68,0.05));color:var(--danger)}
+
+    .sidebar .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;text-align:center}
+    .stat .n{font-size:18px;font-weight:800}
+    .controls{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    .topics{display:flex;flex-wrap:wrap;gap:8px}
+    .topic{padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.04);cursor:pointer;background:transparent}
+    .topic.active{background:rgba(125,211,252,0.12);color:var(--accent);border-color:rgba(125,211,252,0.18)}
+
+    footer{margin-top:14px;color:var(--muted);font-size:13px}
+    .history{margin-top:10px;max-height:240px;overflow:auto;padding-right:6px}
+    .history .row{display:flex;justify-content:space-between;padding:8px;border-radius:6px}
+    .history .row:nth-child(odd){background:rgba(255,255,255,0.01)}
+
+    .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0%}
+
+    @media (max-width:980px){.container{grid-template-columns:1fr} .sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">📚</div>
+      <div>
+        <h1>Algebra II — Massive Practice Bank</h1>
+        <div class="subtitle">Procedurally generated questions covering Algebra II topics — infinite practice.</div>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="card">
+        <div class="question-area">
+          <div class="meta">
+            <div class="pill" id="topicPill">Topic: —</div>
+            <div class="pill" id="difficultyPill">Difficulty: —</div>
+            <div style="flex:1"></div>
+            <div class="pill">Question <span id="qIndex">0</span></div>
+          </div>
+
+          <div class="qtext" id="qText">Press <strong>Start</strong> to begin.</div>
+          <div class="solution" id="qHint"></div>
+
+          <div class="answer-row">
+            <input id="answerInput" class="answer" placeholder="Type your answer (numbers, fractions like 3/4, or expressions)" autocomplete="off" />
+            <button id="submitBtn" class="btn">Submit</button>
+            <button id="skipBtn" class="btn-muted">Skip</button>
+          </div>
+
+          <div id="feedbackArea"></div>
+
+          <div style="display:flex;gap:10px;align-items:center;">
+            <button id="startBtn" class="btn">Start</button>
+            <button id="endBtn" class="btn-danger">End Game</button>
+            <div style="flex:1"></div>
+            <div style="width:220px">
+              <div class="progress"><i id="progressBar"></i></div>
+            </div>
+          </div>
+
+        </div>
+
+        <footer>
+          Hints appear after an incorrect attempt. Press Enter to submit. Arrow keys navigate (← previous, → next).
+        </footer>
+      </div>
+
+      <aside class="card sidebar">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong>Stats</strong>
+          <div class="pill">Mode: <span id="modeLabel">Random</span></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="n" id="totalN">0</div><div class="muted">Attempted</div></div>
+          <div class="stat"><div class="n" id="correctN">0</div><div class="muted">Correct</div></div>
+        </div>
+
+        <div class="controls">
+          <div>
+            <strong>Topics</strong>
+            <div class="topics" id="topics"></div>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button id="prevBtn" class="btn-muted">← Prev</button>
+            <button id="nextBtn" class="btn-muted">Next →</button>
+            <button id="modeBtn" class="btn">Toggle Mode</button>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <label class="pill" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="showSolution" /> Show solution after wrong</label>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <strong>History</strong>
+          <div class="history" id="history"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    /* this file is a single-page procedural question generator for Algebra II */
+
+    // Utility helpers
+    function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+    function choice(arr){return arr[randInt(0,arr.length-1)]}
+    function approxEqual(a,b,tol=1e-6){return Math.abs(Number(a)-Number(b))<=tol}
+
+    function parseFractionOrNumber(str){
+      str = String(str).trim();
+      if(!str) return NaN;
+      // allow fractions like 3/4
+      const fracMatch = str.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
+      if(fracMatch){
+        const num = Number(fracMatch[1]);
+        const den = Number(fracMatch[2]);
+        if(den===0) return NaN; return num/den;
+      }
+      // allow simple decimal or expression using Math functions
+      try{
+        const val = Function('with(Math){return ('+str+')}');
+        return Number(val());
+      }catch(e){
+        return NaN;
+      }
+    }
+
+    // Compare answers; supports numeric comparisons with tolerance, or exact string for algebraic expressions
+    function checkAnswer(userStr, expected){
+      if(expected === null) return false;
+      userStr = String(userStr).trim();
+      if(userStr.length===0) return false;
+
+      if(typeof expected === 'number'){
+        const parsed = parseFractionOrNumber(userStr);
+        if(isNaN(parsed)) return false;
+        return approxEqual(parsed, expected, Math.max(1e-6, Math.abs(expected)*1e-6 + 1e-7));
+      }
+      if(Array.isArray(expected)){
+        // multiple acceptable answers
+        return expected.some(e=>checkAnswer(userStr,e));
+      }
+      // expected is string -> compare simplified versions (remove spaces)
+      const clean = s=>String(s).replace(/\s+/g,'').toLowerCase();
+      return clean(userStr) === clean(expected);
+    }
+
+    // Question generators: each returns {question, answer, topic, difficulty, hint}
+    const generators = [];
+
+    // Linear equations ax + b = c
+    generators.push(function(){
+      const a = randInt(-9,9) || 3; const b = randInt(-20,20); const c = randInt(-20,20);
+      const x = (c - b)/a;
+      return {question:`Solve for x: ${a}x ${b<0?'- '+Math.abs(b):'+ '+b} = ${c}`, answer: x, topic:'Linear Equations', difficulty:1, hint:`Isolate x by subtracting ${b} then dividing by ${a}.`};
+    });
+
+    // Systems of two linear equations (solve)
+    generators.push(function(){
+      const a1=randInt(-5,5)||2,b1=randInt(-10,10),c1=randInt(-10,10);
+      const a2=randInt(-5,5)||1,b2=randInt(-10,10),c2=randInt(-10,10);
+      // solve
+      const det = a1*b2 - a2*b1;
+      if(det===0) return generators[1]();
+      const x = (c1*b2 - c2*b1)/det;
+      const y = (a1*c2 - a2*c1)/det;
+      return {question:`Solve the system:\n${a1}x ${b1<0?'- '+Math.abs(b1):'+ '+b1}y = ${c1}\n${a2}x ${b2<0?'- '+Math.abs(b2):'+ '+b2}y = ${c2}`, answer:[x,y], topic:'Systems of Equations', difficulty:3, hint:`Use elimination or substitution; compute determinant.`};
+    });
+
+    // Quadratic equations ax^2+bx+c=0 (ask for real roots as comma separated or "no real roots")
+    generators.push(function(){
+      const a = randInt(1,5); const b = randInt(-12,12); const c = randInt(-12,12);
+      const disc = b*b-4*a*c;
+      if(disc < 0){
+        return {question:`Solve: ${a}x^2 ${b<0?'- '+Math.abs(b):'+ '+b}x ${c<0?'- '+Math.abs(c):'+ '+c} = 0 (enter "no real roots" if none)`, answer:'no real roots', topic:'Quadratics', difficulty:3, hint:`Compute discriminant b^2 - 4ac.`};
+      } else {
+        const r1 = (-b + Math.sqrt(disc))/(2*a);
+        const r2 = (-b - Math.sqrt(disc))/(2*a);
+        const niceR1 = Math.round(r1*1000)/1000; const niceR2 = Math.round(r2*1000)/1000;
+        return {question:`Solve: ${a}x^2 ${b<0?'- '+Math.abs(b):'+ '+b}x ${c<0?'- '+Math.abs(c):'+ '+c} = 0 (enter roots separated by a comma)`, answer:[niceR1,niceR2], topic:'Quadratics', difficulty:3, hint:`Use quadratic formula x = (-b ± √(b^2 - 4ac)) / (2a).`};
+      }
+    });
+
+    // Factoring simple quadratics
+    generators.push(function(){
+      const r1 = randInt(-6,6); const r2 = randInt(-6,6);
+      const a = 1; const b = r1 + r2; const c = r1*r2;
+      return {question:`Factor: x^2 ${b<0?'- '+Math.abs(b):'+ '+b}x ${c<0?'- '+Math.abs(c):'+ '+c}`, answer:`(x ${r1<0?'- '+Math.abs(r1):'+ '+r1})(x ${r2<0?'- '+Math.abs(r2):'+ '+r2})`, topic:'Factoring', difficulty:2, hint:`Find roots r1 and r2 whose sum is ${b} and product is ${c}.`};
+    });
+
+    // Exponential equations a * b^x = c -> solve for x
+    generators.push(function(){
+      const b = choice([2,3,4,5,10]); const x = randInt(0,6); const a = randInt(1,5);
+      const c = a * Math.pow(b,x);
+      return {question:`Solve for x: ${a}·${b}^x = ${c}`, answer:x, topic:'Exponential Functions', difficulty:3, hint:`Isolate ${b}^x then take log base ${b}.`};
+    });
+
+    // Logarithmic simple
+    generators.push(function(){
+      const b = choice([2,3,5,10]); const x = randInt(1,8); const val = Math.pow(b,x);
+      return {question:`Compute: log base ${b} of ${val}`, answer:x, topic:'Logarithms', difficulty:2, hint:`log_b(b^x) = x`};
+    });
+
+    // Rational equations simple
+    generators.push(function(){
+      const a = randInt(1,6); const b = randInt(-6,6);
+      const x = randInt(-6,6) || 2;
+      const c = a/(x - b);
+      // ask to solve for x: a/(x-b) = c
+      return {question:`Solve for x: ${a}/(x ${b<0?'- '+Math.abs(b):'+ '+b}) = ${c}`, answer:x, topic:'Rational Equations', difficulty:4, hint:`Multiply both sides by the denominator.`};
+    });
+
+    // Complex numbers: (a+bi)+(c+di)
+    generators.push(function(){
+      const a = randInt(-5,5), b = randInt(-5,5), c = randInt(-5,5), d = randInt(-5,5);
+      const real = a + c; const imag = b + d;
+      return {question:`Compute: (${a}${b<0?'- '+Math.abs(b):'+ '+b}i) + (${c}${d<0?'- '+Math.abs(d):'+ '+d}i)`, answer:`${real}${imag<0?'- '+Math.abs(imag):'+ '+imag}i`, topic:'Complex Numbers', difficulty:2, hint:`Add real parts and imaginary parts separately.`};
+    });
+
+    // Sequences: arithmetic nth term
+    generators.push(function(){
+      const a1 = randInt(-5,10); const d = randInt(-5,8)||1; const n = randInt(1,15);
+      const an = a1 + (n-1)*d;
+      return {question:`Arithmetic sequence with first term ${a1} and common difference ${d}. What is the ${n}th term?`, answer:an, topic:'Sequences & Series', difficulty:2, hint:`a_n = a_1 + (n-1)d`};
+    });
+
+    // Polynomials evaluation
+    generators.push(function(){
+      const a = randInt(-4,6), b = randInt(-6,6), c = randInt(-6,6); const x = randInt(-5,5);
+      const val = a*x*x + b*x + c;
+      return {question:`Evaluate: ${a}x^2 ${b<0?'- '+Math.abs(b):'+ '+b}x ${c<0?'- '+Math.abs(c):'+ '+c} at x = ${x}`, answer:val, topic:'Polynomials', difficulty:1, hint:`Plug x into the polynomial.`};
+    });
+
+    // Absolute value equations
+    generators.push(function(){
+      const a = randInt(1,4); const b = randInt(-6,6); const c = randInt(-6,6);
+      // equation |ax + b| = c
+      if(c<0) return generators[10]();
+      const roots = [ (c - b)/a, (-c - b)/a ];
+      return {question:`Solve: |${a}x ${b<0?'- '+Math.abs(b):'+ '+b}| = ${c} (enter roots comma-separated)`, answer:roots, topic:'Absolute Value', difficulty:3, hint:`Split into two equations: ax+b = ±c.`};
+    });
+
+    // Systems with substitution (linear)
+    generators.push(function(){
+      // re-use earlier pattern but present as substitution style
+      const a1=randInt(1,6), b1=randInt(-6,6), c1=randInt(-10,10);
+      const a2=randInt(1,6), b2=randInt(-6,6), c2=randInt(-10,10);
+      const det = a1*b2 - a2*b1; if(det===0) return generators[2]();
+      const x=(c1*b2 - c2*b1)/det, y=(a1*c2 - a2*c1)/det;
+      return {question:`Solve for x and y:\n${a1}x ${b1<0?'- '+Math.abs(b1):'+ '+b1}y = ${c1}\n${a2}x ${b2<0?'- '+Math.abs(b2):'+ '+b2}y = ${c2}`, answer:[x,y], topic:'Systems of Equations', difficulty:3, hint:'Use substitution or elimination.'};
+    });
+
+    // Rational expressions simplify (simple)
+    generators.push(function(){
+      const a = randInt(1,6), b = randInt(1,6);
+      return {question:`Simplify: (${a}x^2 - ${a*b}x)/(${a}x)`, answer:`x ${b<0?'- '+Math.abs(b):'+ '+b}`.replace('+ -','- '), topic:'Rational Expressions', difficulty:2, hint:`Factor and cancel common terms.`};
+    });
+
+    // Conic sections: circle equation -> center and radius
+    generators.push(function(){
+      const h = randInt(-5,5), k = randInt(-5,5), r = randInt(1,6);
+      return {question:`Given equation (x - ${h})^2 + (y - ${k})^2 = ${r*r}. What is the center and radius?`, answer:`(${h}, ${k}), ${r}`, topic:'Conic Sections', difficulty:3, hint:`Center is (h,k), radius is r.`};
+    });
+
+    // Additional generators could be added similarly to expand coverage
+
+    // Prepare topic list
+    const uniqueTopics = Array.from(new Set(generators.map((g,i)=>{try{return g().topic}catch(e){return 'Misc'}}))).sort();
+
+    // State
+    let state = {
+      mode:'random', // or 'topic'
+      selectedTopic:null,
+      current:null,
+      history:[],
+      index:0,
+      totalAsked:0,
+      correct:0,
+      attempted:0
+    };
+
+    // UI refs
+    const qText = document.getElementById('qText');
+    const qIndex = document.getElementById('qIndex');
+    const topicPill = document.getElementById('topicPill');
+    const difficultyPill = document.getElementById('difficultyPill');
+    const answerInput = document.getElementById('answerInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const startBtn = document.getElementById('startBtn');
+    const endBtn = document.getElementById('endBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const modeBtn = document.getElementById('modeBtn');
+    const historyDiv = document.getElementById('history');
+    const totalN = document.getElementById('totalN');
+    const correctN = document.getElementById('correctN');
+    const progressBar = document.getElementById('progressBar');
+    const topicsDiv = document.getElementById('topics');
+    const feedbackArea = document.getElementById('feedbackArea');
+    const showSolution = document.getElementById('showSolution');
+
+    // Fill topic chips
+    uniqueTopics.forEach(t=>{
+      const btn = document.createElement('button'); btn.className='topic'; btn.textContent=t;
+      btn.onclick = ()=>{
+        document.querySelectorAll('.topic').forEach(x=>x.classList.remove('active'));
+        btn.classList.add('active'); state.selectedTopic=t; state.mode='topic'; document.getElementById('modeLabel').textContent='Topic'; nextQuestion();
+      };
+      topicsDiv.appendChild(btn);
+    });
+
+    function pickGenerator(){
+      if(state.mode==='topic' && state.selectedTopic){
+        const idxs = generators.map((g,i)=>[i, g()]).filter(([i,gObj])=>gObj.topic===state.selectedTopic).map(([i])=>i);
+        if(idxs.length===0) return choice(generators);
+        return generators[choice(idxs)];
+      }
+      return choice(generators);
+    }
+
+    function generateQuestion(){
+      const gen = pickGenerator();
+      let q;
+      try{ q = gen(); } catch(e){ q = generators[0](); }
+      // normalize answer numbers to decimals when numeric
+      if(typeof q.answer === 'number') q.answer = Math.round(q.answer*1e6)/1e6;
+      state.current = q; state.index = state.totalAsked+1;
+      updateUIForCurrent();
+    }
+
+    function updateUIForCurrent(){
+      const cur = state.current;
+      qText.innerText = cur.question;
+      topicPill.textContent = 'Topic: ' + (cur.topic||'General');
+      difficultyPill.textContent = 'Difficulty: ' + (cur.difficulty||1);
+      qIndex.textContent = state.index;
+      answerInput.value = '';
+      feedbackArea.innerHTML = '';
+      answerInput.focus();
+      updateProgress();
+    }
+
+    function updateProgress(){
+      const total = Math.max(1, state.totalAsked);
+      const pct = Math.min(100, Math.round((state.correct / total)*100));
+      progressBar.style.width = pct + '%';
+      totalN.textContent = state.attempted;
+      correctN.textContent = state.correct;
+    }
+
+    function showFeedback(text, correct){
+      feedbackArea.innerHTML = `<div class="feedback ${correct? 'correct':'wrong'}">${text}</div>`;
+    }
+
+    function recordAttempt(result){
+      state.history.unshift(result);
+      if(state.history.length>200) state.history.pop();
+      renderHistory();
+    }
+
+    function renderHistory(){
+      historyDiv.innerHTML = '';
+      state.history.slice(0,100).forEach(h=>{
+        const r = document.createElement('div'); r.className='row';
+        r.innerHTML = `<div style="font-size:14px">${h.question}</div><div style="text-align:right;color:${h.correct? 'var(--success)':'var(--danger)'}">${h.correct? '✓':'✕'} ${h.correct? h.userAnswer:''}<div style="font-size:12px;color:var(--muted)">Ans: ${Array.isArray(h.answer)? h.answer.join(', '): h.answer}</div></div>`;
+        historyDiv.appendChild(r);
+      });
+    }
+
+    function submitAnswer(){
+      const user = answerInput.value.trim();
+      if(!state.current) return;
+      const ok = checkAnswer(user, state.current.answer);
+      state.attempted++;
+      if(ok){ state.correct++; showFeedback('Correct — nice!', true); }
+      else{ showFeedback('Incorrect. ' + (showSolution.checked? '\nSolution: '+(state.current.hint||state.current.answer):'Try again or press Skip.'), false); }
+      recordAttempt({question: state.current.question, userAnswer: user, answer: state.current.answer, correct: ok});
+      updateProgress();
+      state.totalAsked++;
+      // auto advance on correct answers
+      if(ok){ setTimeout(()=>{generateQuestion();}, 650); }
+    }
+
+    function nextQuestion(){
+      generateQuestion();
+    }
+    function prevQuestion(){
+      // allow going back to last attempted question if any
+      if(state.history.length===0) return;
+      const last = state.history[0];
+      state.current = {question:last.question, answer:last.answer, topic:last.topic||'Review', difficulty:1};
+      updateUIForCurrent();
+    }
+
+    // Controls
+    submitBtn.onclick = submitAnswer;
+    answerInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ submitAnswer(); } });
+    skipBtn.onclick = ()=>{ recordAttempt({question: state.current.question, userAnswer: '(skipped)', answer: state.current.answer, correct:false}); state.totalAsked++; state.attempted++; updateProgress(); generateQuestion(); };
+    startBtn.onclick = ()=>{ state.totalAsked=0; state.correct=0; state.attempted=0; state.history=[]; generateQuestion(); };
+    endBtn.onclick = ()=>{ endGame(); };
+    prevBtn.onclick = prevQuestion; nextBtn.onclick = nextQuestion; modeBtn.onclick = ()=>{ state.mode = (state.mode==='random')? 'topic':'random'; document.getElementById('modeLabel').textContent = state.mode==='random'?'Random':'Topic'; state.selectedTopic = null; document.querySelectorAll('.topic').forEach(x=>x.classList.remove('active')); };
+
+    // keyboard navigation
+    window.addEventListener('keydown',(e)=>{
+      if(e.key==='ArrowRight') nextQuestion();
+      if(e.key==='ArrowLeft') prevQuestion();
+      if(e.key==='Escape') endGame();
+    });
+
+    function endGame(){
+      const total = state.attempted;
+      const correct = state.correct;
+      const pct = total? Math.round((correct/total)*100):0;
+      const modal = document.createElement('div'); modal.style.position='fixed'; modal.style.inset='0'; modal.style.display='flex'; modal.style.alignItems='center'; modal.style.justifyContent='center'; modal.style.background='rgba(2,6,23,0.7)';
+      const card = document.createElement('div'); card.style.background='linear-gradient(180deg,#042031,#021420)'; card.style.padding='24px'; card.style.borderRadius='12px'; card.style.width='min(820px,95%)';
+      card.innerHTML = `\n        <h2 style="margin:0 0 6px 0">Session Results</h2>\n        <div style="color:var(--muted);margin-bottom:12px">You attempted <strong>${total}</strong> questions and got <strong>${correct}</strong> correct. Score: <strong>${pct}%</strong></div>\n        <div style="display:flex;gap:12px;margin-bottom:12px">\n          <button id="closeSummary" class="btn">Close</button>\n          <button id="downloadSummary" class="btn-muted">Download CSV</button>\n        </div>\n        <div style="max-height:360px;overflow:auto;background:rgba(255,255,255,0.02);padding:8px;border-radius:8px">\n          <table style="width:100%;border-collapse:collapse;color:inherit">\n            <thead><tr style="text-align:left;color:var(--muted)"><th>Question</th><th>Your answer</th><th>Correct</th></tr></thead>\n            <tbody id="sumRows"></tbody>\n          </table>\n        </div>\n      `;
+      modal.appendChild(card); document.body.appendChild(modal);
+      const sumRows = card.querySelector('#sumRows');
+      state.history.slice().reverse().forEach(h=>{
+        const tr = document.createElement('tr'); tr.innerHTML = `<td style="padding:6px;border-top:1px solid rgba(255,255,255,0.02)">${h.question}</td><td style="padding:6px;border-top:1px solid rgba(255,255,255,0.02)">${h.userAnswer}</td><td style="padding:6px;border-top:1px solid rgba(255,255,255,0.02)">${h.correct? 'Correct':'Wrong — Ans: '+ (Array.isArray(h.answer)? h.answer.join(', '): h.answer)}</td>`; sumRows.appendChild(tr);
+      });
+
+      card.querySelector('#closeSummary').onclick = ()=>{ modal.remove(); };
+      card.querySelector('#downloadSummary').onclick = ()=>{ downloadCSV(); };
+    }
+
+    function downloadCSV(){
+      const rows = [['Question','Your answer','Correct','Answer']];
+      state.history.slice().reverse().forEach(h=> rows.push([h.question, h.userAnswer, h.correct? 'TRUE':'FALSE', Array.isArray(h.answer)? h.answer.join('; '): h.answer]));
+      const csv = rows.map(r=> r.map(c=> '"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='algebra2_session.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    // Initialize with a friendly example
+    qText.innerText = 'Welcome — press Start to generate an algebra II question.\nQuestions are generated procedurally so you get essentially unlimited practice.';
+
+  </script>
+</body>
+</html>
